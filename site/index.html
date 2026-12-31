@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Example Site</title>
+  <meta name="description" content="A starter page for a static site built with plain HTML and Tailwind CSS.">
+  <link rel="canonical" href="https://www.example.com/">
+  <meta property="og:title" content="Example Site">
+  <meta property="og:description" content="A starter page for a static site built with plain HTML and Tailwind CSS.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.example.com/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body class="flex min-h-screen flex-col bg-white text-slate-800 antialiased">
+  <header class="border-b border-slate-200">
+    <nav class="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <a href="/" class="text-lg font-semibold text-slate-900">Example Site</a>
+      <ul class="flex gap-6 text-sm">
+        <li><a href="/" class="hover:text-sky-700">Home</a></li>
+        <li><a href="#about" class="hover:text-sky-700">About</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+    <section class="mx-auto max-w-5xl px-4 py-16 text-center sm:py-24">
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">Your site starts here</h1>
+      <p class="mx-auto mt-4 max-w-2xl text-base text-slate-600 sm:text-lg">
+        Plain HTML and Tailwind CSS. Edit <code class="rounded bg-slate-100 px-1">site/index.html</code> and the page updates on reload.
+      </p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="#about" class="rounded-md bg-sky-700 px-5 py-3 font-medium text-white hover:bg-sky-800">Learn more</a>
+      </div>
+    </section>
+
+    <section id="about" class="mx-auto max-w-5xl px-4 pb-16">
+      <h2 class="text-2xl font-semibold text-slate-900">About</h2>
+      <p class="mt-2 text-slate-600">Replace this text with your own content.</p>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200">
+    <div class="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-500">
+      &copy; Example Site
+    </div>
+  </footer>
+</body>
+</html>

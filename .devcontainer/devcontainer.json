@@ -1,0 +1,46 @@
+// Dev container for a static site. See .devcontainer/README.md.
+{
+  "name": "static-site (Caddy, Tailwind, Terraform, AWS)",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "remoteUser": "dev",
+  // AWS_PROFILE and AWS_REGION are deliberately not set: they come from
+  // your own environment, so nothing site-specific lives in this template.
+  "containerEnv": {
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8"
+  },
+  // VS Code terminals can inherit the host's locale; force the one the
+  // image has.
+  "remoteEnv": {
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8"
+  },
+  "mounts": [
+    // Copied into place on start so the container can't write back to the host file.
+    "source=${localEnv:HOME}/.gitconfig,target=/tmp/host-gitconfig,type=bind,readonly",
+    // Read-write: aws sso login writes its token cache here.
+    "source=${localEnv:HOME}/.aws,target=/home/dev/.aws,type=bind,consistency=cached",
+    "source=${localEnv:HOME}/.ssh,target=/home/dev/.ssh,type=bind,readonly",
+    // Keeps the Claude Code login across container rebuilds.
+    "source=static-site-claude-config,target=/home/dev/.claude,type=volume"
+  ],
+  // Caddy serves site/ on :8080 and the Tailwind watcher rebuilds the CSS.
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "site (Caddy)" }
+  },
+  "postStartCommand": "if [ -s /tmp/host-gitconfig ]; then cp /tmp/host-gitconfig /home/dev/.gitconfig; fi; bash /workspace/.devcontainer/start-dev.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "HashiCorp.terraform",
+        "bradlc.vscode-tailwindcss",
+        "waderyan.gitblame"
+      ]
+    }
+  }
+}
