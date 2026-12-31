@@ -1,0 +1,18 @@
+# Site settings. Copy this file to site.tfvars in this folder and fill it
+# in. site.tfvars is gitignored and is never committed. Bootstrap and the
+# site root both read it (the Makefile passes it with -var-file).
+
+# Apex domain, without www. The site is served at www.<domain_name>, and
+# the apex redirects there.
+domain_name = "example.com"
+
+# Region for the state bucket and the site bucket. The certificate is
+# always in us-east-1, because CloudFront requires it.
+aws_region = "us-east-2"
+
+# The state bucket is <state_bucket_prefix>-<account id>.
+state_bucket_prefix = "static-site-tfstate"
+
+# Profile of the AWS account that holds the DNS zone. make dns uses it;
+# Terraform doesn't.
+dns_profile = "<DNS_PROFILE>"
