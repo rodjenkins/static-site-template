@@ -1,0 +1,35 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# Filled site settings (e.g. infra/terraform/site/site.tfvars) are never
+# committed. The *.tfvars.example placeholders and .terraform.lock.hcl are.
+*.tfvars
+*.tfvars.json
+
+# Secrets: never commit.
+.env
+*.env
+*.pem
+*.key
+secrets/
+
+# Build output: Tailwind compiles this from src/input.css.
+site/assets/css/site.css
+
+# Tooling
+node_modules/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

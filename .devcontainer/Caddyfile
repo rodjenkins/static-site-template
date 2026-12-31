@@ -1,0 +1,11 @@
+# Local dev server: serves site/ on :8080, with 404.html for missing paths.
+# Started by start-dev.sh. SITE_ROOT defaults to the dev container's path.
+:8080 {
+	root * {$SITE_ROOT:/workspace/site}
+	file_server
+
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}
