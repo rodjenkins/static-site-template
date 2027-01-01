@@ -10,6 +10,8 @@
 #   make cert_plan apply              first run only: the certificate alone
 #   make plan apply                   bucket, CloudFront and the rest
 #   make output                       bucket name, distribution id, DNS values
+#   make dns                          print the Route 53 commands (runs none)
+#   make deploy                       Rod only: check, upload site/, invalidate
 #
 # Site settings come from infra/terraform/site/site.tfvars (copied from
 # site.tfvars.example, gitignored). Bootstrap and the site both read it.
@@ -36,6 +38,18 @@ TF_LOCK             := -lock-timeout=2m
 BOOTSTRAP_PLAN_FILE := bootstrap.tfplan
 PLAN_FILE           := site.tfplan
 
+# make deploy cache headers, matching the CloudFront cache policies in
+# $(SITE_DIR)/cloudfront.tf. ASSET_PATTERNS is that file's
+# asset_path_patterns; keep the two lists the same.
+ASSET_PATTERNS := *.css *.js *.png *.jpg *.jpeg *.webp *.svg *.ico *.woff2
+HTML_CACHE     := public, max-age=60
+ASSET_CACHE    := public, max-age=86400
+ASSET_INCLUDES := $(foreach p,$(ASSET_PATTERNS),--include '$(p)')
+ASSET_EXCLUDES := $(foreach p,$(ASSET_PATTERNS),--exclude '$(p)')
+# Dotfiles never upload. Last on each sync, so they win over the includes.
+NO_DOTFILES    := --exclude '.*' --exclude '*/.*'
+SYNC           := aws s3 sync $(SITE)/ "s3://$$bucket/" --delete --no-progress
+
 # Read a quoted string setting from site.tfvars (empty if the file or the
 # setting is missing).
 tfvar = $(shell sed -nE 's/^[[:space:]]*$(1)[[:space:]]*=[[:space:]]*"([^"]*)".*/\1/p' "$(TFVARS)" 2>/dev/null | head -n 1)
@@ -49,11 +63,13 @@ AWS_REGION := $(TFVARS_REGION)
 export AWS_REGION
 endif
 export AWS_PROFILE
+# make dns DNS_PROFILE=... or from the environment; see infra/scripts/dns-print.sh.
+export DNS_PROFILE
 
 .PHONY: help css check \
         check_tfvars check_profile aws_login \
         bootstrap_init bootstrap_plan bootstrap_apply bootstrap_output \
-        init cert_plan plan apply output
+        init cert_plan plan apply output dns deploy
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -126,3 +142,29 @@ apply: check_profile ## Rod only: apply the saved plan from make plan or make ce
 
 output: check_profile ## Show the site outputs (bucket, distribution, DNS values)
 	$(TF) -chdir=$(SITE_DIR) output
+
+# ---- DNS and deploy ---------------------------------------------------------
+
+dns: ## Print the Route 53 commands Rod runs in the DNS account (runs none)
+	@TFVARS="$(TFVARS)" SITE_DIR="$(SITE_DIR)" TF="$(TF)" infra/scripts/dns-print.sh
+
+# Three uploads, so each file gets the header its CloudFront cache policy
+# expects: assets long, HTML short, everything else (robots.txt,
+# sitemap.xml, any other file) short. --delete only touches files that
+# match the same pass's filters.
+deploy: check_profile ## Rod only: make check, sync site/ to the bucket, invalidate /*
+	@$(MAKE) --no-print-directory check
+	@bucket="$$($(TF) -chdir=$(SITE_DIR) output -raw site_bucket 2>/dev/null || true)"; \
+	dist="$$($(TF) -chdir=$(SITE_DIR) output -raw distribution_id 2>/dev/null || true)"; \
+	if [ -z "$$bucket" ] || [ -z "$$dist" ]; then \
+	  echo "No site_bucket or distribution_id in terraform output. Run 'make init' first (and 'make plan apply' if the site isn't built yet)."; exit 1; \
+	fi; \
+	echo "Deploying $(SITE)/ to s3://$$bucket/ (distribution $$dist)"; \
+	echo "Assets ($(ASSET_CACHE)):"; \
+	$(SYNC) --exclude '*' $(ASSET_INCLUDES) $(NO_DOTFILES) --cache-control '$(ASSET_CACHE)'; \
+	echo "HTML ($(HTML_CACHE)):"; \
+	$(SYNC) --exclude '*' --include '*.html' $(NO_DOTFILES) --cache-control '$(HTML_CACHE)'; \
+	echo "Other files ($(HTML_CACHE)):"; \
+	$(SYNC) $(ASSET_EXCLUDES) --exclude '*.html' $(NO_DOTFILES) --cache-control '$(HTML_CACHE)'; \
+	inval="$$(aws cloudfront create-invalidation --distribution-id "$$dist" --paths '/*' --query Invalidation.Id --output text)"; \
+	echo "Invalidation $$inval for /* on $$dist. Deploy done."
