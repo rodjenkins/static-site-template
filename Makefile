@@ -112,7 +112,7 @@ bootstrap_apply: check_profile ## Rod only: apply the saved bootstrap plan (run 
 	$(TF) -chdir=$(BOOTSTRAP_DIR) apply -input=false $(BOOTSTRAP_PLAN_FILE)
 	@rm -f $(BOOTSTRAP_DIR)/$(BOOTSTRAP_PLAN_FILE)
 
-bootstrap_output: check_profile ## Show the state bucket name
+bootstrap_output: bootstrap_init ## Show the state bucket name
 	$(TF) -chdir=$(BOOTSTRAP_DIR) output
 
 # ---- Site (S3 backend in this account's state bucket) -----------------------
@@ -140,7 +140,7 @@ apply: check_profile ## Rod only: apply the saved plan from make plan or make ce
 	$(TF) -chdir=$(SITE_DIR) apply -input=false $(TF_LOCK) $(PLAN_FILE)
 	@rm -f $(SITE_DIR)/$(PLAN_FILE)
 
-output: check_profile ## Show the site outputs (bucket, distribution, DNS values)
+output: init ## Show the site outputs (bucket, distribution, DNS values)
 	$(TF) -chdir=$(SITE_DIR) output
 
 # ---- DNS and deploy ---------------------------------------------------------
