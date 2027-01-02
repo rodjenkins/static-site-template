@@ -7,6 +7,7 @@ FROM debian:trixie-20261123-slim
 
 ARG TERRAFORM_VERSION=1.16.5
 ARG AWSCLI_VERSION=2.37.13
+ARG AWSCLI_PGP_FINGERPRINT=FB5DB77FD5C118B80511ADA8A6310ACC4672475C
 ARG CADDY_VERSION=2.11.9
 ARG CADDY_SHA256_AMD64=5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb
 ARG CADDY_SHA256_ARM64=5e377cff994fc9362a6fcf695c53f226cfca3a3ef85bd3a3687cf252d6310165
@@ -31,7 +32,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # default-jre-headless runs vnu; procps gives start-dev.sh pgrep.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      bash-completion ca-certificates curl default-jre-headless git jq less make \
+      bash-completion ca-certificates curl default-jre-headless git gpg jq less make \
       openssh-client procps sudo unzip vim-tiny \
  && rm -rf /var/lib/apt/lists/*
 
@@ -61,7 +62,19 @@ RUN arch="$(dpkg --print-architecture)" \
  && rm -rf /tmp/build/*
 
 # AWS CLI v2, pinned version, arch picked automatically (aarch64 / x86_64).
-RUN curl -fsSL -o awscliv2.zip "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m)-${AWSCLI_VERSION}.zip" \
+# Checked against AWS's PGP signature with the AWS CLI Team key committed
+# next to this file (from the AWS CLI install guide). The build fails unless
+# that exact key signed the zip, so a swapped key file fails too.
+COPY awscli-public-key.asc /tmp/build/awscli-public-key.asc
+RUN url="https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m)-${AWSCLI_VERSION}.zip" \
+ && curl -fsSL -o awscliv2.zip "${url}" \
+ && curl -fsSL -o awscliv2.zip.sig "${url}.sig" \
+ && GNUPGHOME="$(mktemp -d)" \
+ && export GNUPGHOME \
+ && gpg --batch --quiet --import awscli-public-key.asc \
+ && gpg --batch --status-fd 1 --verify awscliv2.zip.sig awscliv2.zip \
+      | grep "^\[GNUPG:\] VALIDSIG ${AWSCLI_PGP_FINGERPRINT} " >/dev/null \
+ && rm -rf "${GNUPGHOME}" \
  && unzip -q awscliv2.zip \
  && ./aws/install \
  && rm -rf /tmp/build/*
