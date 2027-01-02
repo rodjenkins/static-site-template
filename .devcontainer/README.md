@@ -1,6 +1,6 @@
 # Dev container
 
-One environment for working on a site built from this template: a local web server, the Tailwind CSS compiler, the check tools, Terraform, the AWS CLI and Claude Code. It runs on Apple Silicon (arm64) and on x86_64. The build picks the right binaries and checks each download's sha256. There is no Node and no nginx.
+One environment for working on a site built from this template: a local web server, the Tailwind CSS compiler, the check tools, Terraform, the AWS CLI and Claude Code. It runs on Apple Silicon (arm64) and on x86_64. The build picks the right binaries and checks each download's sha256 (or, for the AWS CLI, its PGP signature). There is no Node and no nginx.
 
 ## What's inside
 
@@ -17,6 +17,8 @@ One environment for working on a site built from this template: a local web serv
 | Claude Code | 2.1.299 | native install in `~/.local/bin` |
 
 Versions are `ARG`s at the top of the `Dockerfile`, each with its sha256. You run as `dev`, with passwordless `sudo`.
+
+The AWS CLI download is checked against AWS's PGP signature instead, with the AWS CLI Team key in `awscli-public-key.asc` and its fingerprint in `AWSCLI_PGP_FINGERPRINT`. The build fails if the signature doesn't match. The committed key expires on 2027-07-01. To refresh it, replace `awscli-public-key.asc` with the key from the AWS CLI install guide and confirm `gpg --show-keys awscli-public-key.asc` still shows the same fingerprint. If the fingerprint changed, stop and ask Rod.
 
 `AWS_PROFILE` and `AWS_REGION` are not set here. Set them in your own environment for your site's AWS account.
 
