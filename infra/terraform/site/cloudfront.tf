@@ -4,6 +4,17 @@ locals {
   # Long-cached assets. Everything else (HTML) uses the default behavior's
   # short cache. make deploy invalidates, so long TTLs are safe.
   asset_path_patterns = ["*.css", "*.js", "*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg", "*.ico", "*.woff2"]
+
+  # CloudFront Function names are 64 characters at most. Keep
+  # <name_base>-viewer-request when it fits. Otherwise cut name_base to 40
+  # characters and add the first 8 hex of sha1(domain_name), so two long
+  # domains with the same start still get different names.
+  viewer_request_full_name = "${local.name_base}-viewer-request"
+  viewer_request_name = (
+    length(local.viewer_request_full_name) <= 64
+    ? local.viewer_request_full_name
+    : "${replace(substr(local.name_base, 0, 40), "/-+$/", "")}-${substr(sha1(var.domain_name), 0, 8)}-viewer-request"
+  )
 }
 
 resource "aws_cloudfront_origin_access_control" "site" {
@@ -15,11 +26,18 @@ resource "aws_cloudfront_origin_access_control" "site" {
 }
 
 resource "aws_cloudfront_function" "viewer_request" {
-  name    = "${local.name_base}-viewer-request"
+  name    = local.viewer_request_name
   comment = "Apex to www redirect and directory index"
   runtime = "cloudfront-js-2.0"
   publish = true
   code    = templatefile("${path.module}/viewer-request.js.tftpl", { domain_name = var.domain_name })
+
+  lifecycle {
+    precondition {
+      condition     = length(local.viewer_request_name) <= 64
+      error_message = "The CloudFront Function name is over 64 characters."
+    }
+  }
 }
 
 # ---- Cache policies: short for HTML, long for assets ----------------------
